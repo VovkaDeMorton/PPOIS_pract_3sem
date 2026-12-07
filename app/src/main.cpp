@@ -1,49 +1,58 @@
 #include <iostream>
+#include <memory>
 #include "EventBus.h"
 #include "RuleEngine.h"
+#include "DeviceRegistry.h"
+#include "Lamp.h"
+#include "Thermostat.h"
+#include "MotionSensor.h"
+#include "DoorLock.h"
+#include "Alarm.h"
 
-// --- Тестовое условие: всегда истинно ---
+// --- Твои классы для RuleEngine ---
+class PrintAction : public Action {
+public:
+    void execute() override { 
+        std::cout << "[RuleEngine] ACTION: Turning on the light!\n"; 
+    }
+};
+
 class AlwaysTrue : public Condition {
 public:
     bool isSatisfied(const Event& event) const override { return true; }
 };
 
-// --- Тестовое действие: просто печатает текст ---
-class PrintAction : public Action {
-private:
-    std::string message;
-public:
-    PrintAction(std::string msg) : message(msg) {}
-    void execute() override { std::cout << "[ACTION] " << message << "\n"; }
-};
-
 int main() {
-    std::cout << "Smart Home System - Testing Rule Engine...\n";
-    
     EventBus bus;
+    DeviceRegistry registry;
     RuleEngine engine(bus);
 
-    // 1. Создаем правило: Если пришло "MotionDetected" -> Выполнить PrintAction
-    auto condition = std::make_shared<AlwaysTrue>();
-    auto action = std::make_shared<PrintAction>("Turning ON the light!");
-    auto motionRule = std::make_shared<Rule>(condition, action, "MotionDetected");
+    // 1. Создаем устройства
+    registry.addDevice(std::make_unique<Lamp>("Living Room Lamp", bus));
+    registry.addDevice(std::make_unique<Thermostat>("Main Thermostat", bus));
+    registry.addDevice(std::make_unique<MotionSensor>("Hall Sensor", bus));
+    registry.addDevice(std::make_unique<DoorLock>("Front Door", bus));
+    
+    auto alarm = std::make_unique<Alarm>("Security Alarm", bus);
+    bus.subscribe(alarm.get(), "MotionDetected"); 
+    registry.addDevice(std::move(alarm));
 
-    // 2. Добавляем правило в движок (он сам подпишет его на шину)
+    // 2. Создаем ПРАВИЛО
+    auto condition = std::make_shared<AlwaysTrue>();
+    auto action = std::make_shared<PrintAction>();
+    auto motionRule = std::make_shared<Rule>(condition, action, "MotionDetected");
+    
     engine.addRule(motionRule);
 
-    std::cout << "\nTotal listeners on bus: " << bus.getListenersCount() << "\n";
+    // 3. Тестируем
+    std::cout << "Turning on lamp manually...\n";
+    dynamic_cast<Lamp*>(registry.getDevice("Living Room Lamp"))->turnOn();
 
-    // 3. Публикуем событие движения. Должно сработать правило!
-    std::cout << "\n--- Publishing MotionDetected ---\n";
-    bus.publish(Event("MotionDetected"));
+    std::cout << "\nSimulating motion...\n";
+    dynamic_cast<MotionSensor*>(registry.getDevice("Hall Sensor"))->detectMotion();
 
-    // 4. Публикуем другое событие. Правило должно проигнорировать.
-    std::cout << "\n--- Publishing TempChanged ---\n";
-    bus.publish(Event("TempChanged"));
-
-    // 5. Очищаем шину
-    bus.clear();
-    std::cout << "\nBus cleared. Listeners: " << bus.getListenersCount() << "\n";
+    std::cout << "\n--- Device Statuses ---\n";
+    registry.printAllStatuses();
 
     return 0;
 }
