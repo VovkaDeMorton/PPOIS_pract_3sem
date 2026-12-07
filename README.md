@@ -110,12 +110,10 @@
 
 ## 🚀 Сборка и запуск
 
-_(будет заполнено по мере разработки)_
-
 ```bash
 mkdir build
 cd build
-cmake ..
+cmake -G "MinGW Makefiles" ..
 cmake --build .
-./smart_home
+./smart_home_app.exe
 ```

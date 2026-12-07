@@ -5,6 +5,7 @@
 void EventBus::subscribe(EventListener* listener, const std::string& eventType) {
     if (listener != nullptr) {
         // Я сохраняю в вектор новую структуру, которая содержит и указатель на слушателя, и его фильтр.
+        std::lock_guard<std::mutex> lock(mtx); // Блокируем на время записи
         listeners.push_back({listener, eventType});
     }
 }
@@ -12,6 +13,7 @@ void EventBus::subscribe(EventListener* listener, const std::string& eventType) 
 // Добавил реализацию отписки. 
 // Использую идиому erase-remove: std::remove_if сдвигает ненужные элементы в конец, а erase их удаляет.
 void EventBus::unsubscribe(EventListener* listener) {
+    std::lock_guard<std::mutex> lock(mtx); // Блокируем на время удаления
     listeners.erase(
         std::remove_if(listeners.begin(), listeners.end(),
             [listener](const SubscriptionInfo& info) {
@@ -23,10 +25,14 @@ void EventBus::unsubscribe(EventListener* listener) {
 
 // Изменил метод publish. Теперь перед отправкой события я проверяю фильтр.
 void EventBus::publish(const Event& event) {
-    // Прохожусь по всем подписчикам
-    for (const auto& sub : listeners) {
-        // Проверяю: если eventType у подписчика пустой (значит, он подписан на всё) 
-        // ИЛИ если eventType совпадает с типом текущего события — только тогда я вызываю onEvent.
+    std::vector<SubscriptionInfo> localCopy;
+    {
+        // Копируем список под блокировкой
+        std::lock_guard<std::mutex> lock(mtx);
+        localCopy = listeners;
+    } // Мьютекс отпущен здесь, чтобы не было дедлока при вызове onEvent
+
+    for (const auto& sub : localCopy) {
         if (sub.eventType.empty() || sub.eventType == event.getType()) {
             sub.listener->onEvent(event);
         }
@@ -34,9 +40,11 @@ void EventBus::publish(const Event& event) {
 }
 
 void EventBus::clear() {
+    std::lock_guard<std::mutex> lock(mtx);
     listeners.clear();
 }
 
 size_t EventBus::getListenersCount() const {
+    std::lock_guard<std::mutex> lock(mtx);
     return listeners.size();
 }

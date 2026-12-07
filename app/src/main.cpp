@@ -8,6 +8,7 @@
 #include "MotionSensor.h"
 #include "DoorLock.h"
 #include "Alarm.h"
+#include "EventQueue.h"
 
 // --- Твои классы для RuleEngine ---
 class PrintAction : public Action {
@@ -51,8 +52,17 @@ int main() {
     std::cout << "\nSimulating motion...\n";
     dynamic_cast<MotionSensor*>(registry.getDevice("Hall Sensor"))->detectMotion();
 
-    std::cout << "\n--- Device Statuses ---\n";
     registry.printAllStatuses();
 
+    // --- Тест EventQueue и Мьютексов ---
+    std::cout << "\n--- Testing EventQueue ---\n";
+    EventQueue eq;
+    eq.push(Event("MotionDetected")); // Кидаем событие в очередь
+    eq.push(Event("TempChanged"));
+    
+    std::cout << "Events in queue: " << eq.size() << "\n";
+    std::cout << "Processing queue...\n";
+    eq.processAll(bus); // Вызываем срабатывание правил и устройств
+    
     return 0;
 }
