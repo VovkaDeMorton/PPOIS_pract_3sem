@@ -14,4 +14,5 @@ public:
     void turnOff() override { unlock(); }
     std::string getType() const override { return "DoorLock"; }
     std::string getStatus() const override;
+    bool isDoorLocked() const { return isLocked; }
 };

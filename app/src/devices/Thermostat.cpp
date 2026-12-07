@@ -13,5 +13,5 @@ void Thermostat::setTemperature(int temp) {
 }
 
 std::string Thermostat::getStatus() const {
-    return name + ": " + std::to_string(currentTemp) + "°C";
+    return name + ": " + std::to_string(currentTemp) + "C";
 }
