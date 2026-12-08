@@ -21,4 +21,7 @@ public:
     
     // Получить список всех устройств (нужно для подписки на шину)
     const std::vector<std::unique_ptr<Device>>& getAllDevices() const { return devices; }
+
+    bool saveState(const std::string& filepath) const;
+    bool loadState(const std::string& filepath);
 };

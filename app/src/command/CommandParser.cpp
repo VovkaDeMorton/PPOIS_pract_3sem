@@ -50,6 +50,41 @@ namespace {
         }
     };
 
+    class LockCommand : public Command {
+    private:
+        DoorLock* lock;
+        bool lockFlag;
+    public:
+        LockCommand(DoorLock* d, bool shouldLock) : lock(d), lockFlag(shouldLock) {}
+        void execute() override {
+            if (!lock) {
+                std::cout << "DoorLock not found\n";
+                return;
+            }
+            if (lockFlag) lock->lock();
+            else lock->unlock();
+            std::cout << lock->getStatus() << "\n";
+        }
+    };
+
+    class AlarmCommand : public Command {
+    private:
+        Alarm* alarm;
+        std::string action;
+    public:
+        AlarmCommand(Alarm* a, std::string act) : alarm(a), action(std::move(act)) {}
+        void execute() override {
+            if (!alarm) {
+                std::cout << "Alarm not found\n";
+                return;
+            }
+            if (action == "arm") alarm->arm();
+            else if (action == "disarm") alarm->disarm();
+            else if (action == "reset") alarm->reset();
+            std::cout << alarm->getStatus() << "\n";
+        }
+    };
+
     class MotionCommand : public Command {
     private:
         MotionSensor* sensor;
@@ -103,6 +138,16 @@ std::unique_ptr<Command> CommandParser::parse(const std::string& line) {
             auto* thermo = dynamic_cast<Thermostat*>(registry.getDevice(name));
             return std::make_unique<TempCommand>(thermo, value);
         }
+    }
+    if (cmd == "lock" || cmd == "unlock") {
+        std::string name = readName(iss);
+        auto* lock = dynamic_cast<DoorLock*>(registry.getDevice(name));
+        return std::make_unique<LockCommand>(lock, cmd == "lock");
+    }
+    if (cmd == "arm" || cmd == "disarm" || cmd == "reset") {
+        std::string name = readName(iss);
+        auto* alarm = dynamic_cast<Alarm*>(registry.getDevice(name));
+        return std::make_unique<AlarmCommand>(alarm, cmd);
     }
     if (cmd == "motion") {
         std::string name = readName(iss);

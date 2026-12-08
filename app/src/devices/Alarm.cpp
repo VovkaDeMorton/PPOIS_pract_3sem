@@ -38,12 +38,13 @@ void Alarm::trigger() {
 
 void Alarm::onEvent(const Event& event) {
     // Если датчик движения зафиксировал движение, включаем тревогу
-    if (event.getType() == "MotionDetected" && !isActive) {
+    if (event.getType() == "MotionDetected" && isArmed && !isActive) {
         std::cout << "\n[Alarm] Motion detected! Triggering alarm!\n";
         trigger();
     }
 }
 
 std::string Alarm::getStatus() const {
-    return name + ": " + (isActive ? "ACTIVE!" : "Standby");
+    if (isActive) return name + ": ACTIVE!";
+    return name + ": " + (isArmed ? "Armed (Standby)" : "Disarmed");
 }

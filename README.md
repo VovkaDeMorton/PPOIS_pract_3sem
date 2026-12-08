@@ -92,12 +92,12 @@
 - [x] Конкретные устройства: Lamp, Thermostat, MotionSensor, DoorLock, Alarm
 - [x] Класс DeviceRegistry (реестр устройств)
 - [x] Генерация событий устройствами
-- [ ] Класс Logger + выходные потоки (ConsoleOutput, FileOutput)
+- [x] Класс Logger + выходные потоки (ConsoleOutput, FileOutput)
 - [x] Класс ConfigParser (чтение текстового файла)
 - [x] Класс Scenario / ScenarioManager
 - [x] Консольное меню и CommandParser
 - [x] Иерархия Command (паттерн Command)
-- [ ] Сохранение состояния системы между запусками
+- [x] Сохранение состояния системы между запусками
 
 ### Совместные задачи
 

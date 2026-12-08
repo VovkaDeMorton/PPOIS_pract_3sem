@@ -6,9 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Подключаем ВСЕ папки с заголовочными файлами
 include_directories(core/include)
+include_directories(app/include)
 include_directories(app/include/command)
 include_directories(app/include/config)
 include_directories(app/include/devices)
+include_directories(app/include/log)
 include_directories(app/include/registry)
 include_directories(app/include/scenario)
 
@@ -18,7 +20,7 @@ add_executable(smart_home_app
     core/src/Rule.cpp
     core/src/RuleEngine.cpp
     core/src/EventQueue.cpp
-    
+
     app/src/main.cpp
     app/src/command/CommandParser.cpp
     app/src/config/ConfigParser.cpp
@@ -27,6 +29,7 @@ add_executable(smart_home_app
     app/src/devices/Lamp.cpp
     app/src/devices/MotionSensor.cpp
     app/src/devices/Thermostat.cpp
+    app/src/log/Logger.cpp
     app/src/registry/DeviceRegistry.cpp
     app/src/scenario/ScenarioManager.cpp
 )
@@ -43,22 +46,27 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 # --- СБОРКА ТЕСТОВ ---
-# Внимание: мы НЕ добавляем сюда app/src/main.cpp, 
+# Внимание: мы НЕ добавляем сюда app/src/main.cpp,
 # так как GoogleTest предоставляет свой собственный main().
 add_executable(pract_tests
     tests/test_practice.cpp
-    
+    tests/test_app.cpp
+
     core/src/EventBus.cpp
     core/src/Rule.cpp
     core/src/RuleEngine.cpp
     core/src/EventQueue.cpp
-    
+
+    app/src/command/CommandParser.cpp
+    app/src/config/ConfigParser.cpp
     app/src/devices/Alarm.cpp
     app/src/devices/DoorLock.cpp
     app/src/devices/Lamp.cpp
     app/src/devices/MotionSensor.cpp
     app/src/devices/Thermostat.cpp
+    app/src/log/Logger.cpp
     app/src/registry/DeviceRegistry.cpp
+    app/src/scenario/ScenarioManager.cpp
 )
 
 target_link_libraries(pract_tests GTest::gtest_main)

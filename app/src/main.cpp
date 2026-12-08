@@ -7,6 +7,7 @@
 #include "EventQueue.h"
 #include "DeviceRegistry.h"
 #include "ScenarioManager.h"
+#include "Logger.h"
 #include "Lamp.h"
 #include "Thermostat.h"
 #include "MotionSensor.h"
@@ -19,8 +20,8 @@ class TurnOnLampAction : public Action {
     Lamp* lamp;
 public:
     TurnOnLampAction(Lamp* l) : lamp(l) {}
-    void execute() override { 
-        if (lamp) lamp->turnOn(); 
+    void execute() override {
+        if (lamp) lamp->turnOn();
     }
 };
 
@@ -39,7 +40,7 @@ void printMenu() {
     std::cout << "6. SIMULATE MOTION (Triggers Alarm & RuleEngine)\n";
     std::cout << "7. Activate 'Night' Scenario\n";
     std::cout << "8. Test Event Queue (Batch processing)\n";
-    std::cout << "0. Exit\n";
+    std::cout << "0. Save & Exit\n";
     std::cout << "Choice: ";
 }
 
@@ -69,18 +70,29 @@ int main() {
     registry.addDevice(std::move(thermo));
     registry.addDevice(std::move(sensor));
     registry.addDevice(std::move(door));
-    
+
     // Сигнализацию подписываем на движение отдельно
     bus.subscribe(alarmPtr, "MotionDetected");
     registry.addDevice(std::move(alarm));
 
-    // 2. Настройка правил (RuleEngine)
+    // Загружаем сохранённое состояние до подписки логгера
+    if (registry.loadState("savegame.txt")) {
+        std::cout << "Previous state loaded from savegame.txt\n";
+    }
+
+    // 2. Подключаем Logger (консоль + файл)
+    Logger logger;
+    logger.addOutput(std::make_unique<ConsoleOutput>());
+    logger.addOutput(std::make_unique<FileOutput>("smart_home.log"));
+    bus.subscribe(&logger);
+
+    // 3. Настройка правил (RuleEngine)
     auto condition = std::make_shared<AlwaysTrue>();
     auto action = std::make_shared<TurnOnLampAction>(lampPtr);
     auto motionRule = std::make_shared<Rule>(condition, action, "MotionDetected");
     engine.addRule(motionRule); // При движении лампа включается
 
-    // 3. Настройка сценариев (ScenarioManager)
+    // 4. Настройка сценариев (ScenarioManager)
     scenarios.registerScenario("Night", [&]() {
         std::cout << "[Scenario] Executing 'Night': Turning off lights, locking doors, arming alarm.\n";
         lampPtr->turnOff();
@@ -104,37 +116,39 @@ int main() {
                 registry.printAllStatuses();
                 break;
             case 2:
-                if (lampPtr->getStatus().find("OFF") != std::string::npos) {
-                    lampPtr->turnOn();
-                } else {
+                if (lampPtr->isTurnedOn()) {
                     lampPtr->turnOff();
+                } else {
+                    lampPtr->turnOn();
                 }
-                std::cout << "Lamp toggled.\n";
+                std::cout << lampPtr->getStatus() << "\n";
                 break;
             case 3: {
                 int newTemp;
                 std::cout << "Enter new temperature: ";
-                std::cin >> newTemp;
+                if (std::cin >> newTemp) {
+                    thermoPtr->setTemperature(newTemp);
+                    std::cout << thermoPtr->getStatus() << "\n";
+                }
+                std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                thermoPtr->setTemperature(newTemp);
                 break;
             }
             case 4:
-                if (doorPtr->getStatus().find("LOCKED") != std::string::npos) {
+                if (doorPtr->isDoorLocked()) {
                     doorPtr->unlock();
                 } else {
                     doorPtr->lock();
                 }
-                std::cout << "Door toggled.\n";
+                std::cout << doorPtr->getStatus() << "\n";
                 break;
             case 5:
-                if (alarmPtr->getStatus().find("ACTIVE") != std::string::npos || alarmPtr->getStatus().find("Standby") != std::string::npos) {
-                    // Упрощенная логика для демо: если на охране - снимаем, иначе ставим
-                    alarmPtr->disarm(); // В коде напарника disarm() ставит isArmed=false, а arm() - true.
-                    // Мы просто вызовем arm() для теста.
+                if (alarmPtr->getIsArmed()) {
+                    alarmPtr->disarm();
+                } else {
                     alarmPtr->arm();
                 }
-                std::cout << "Alarm state changed.\n";
+                std::cout << alarmPtr->getStatus() << "\n";
                 break;
             case 6:
                 std::cout << "\n>>> Simulating motion in the hall...\n";
@@ -153,12 +167,14 @@ int main() {
                 break;
             }
             case 0:
-                std::cout << "Exiting...\n";
+                std::cout << "Saving state and exiting...\n";
+                registry.saveState("savegame.txt");
                 break;
             default:
                 std::cout << "Invalid choice. Try again.\n";
         }
     }
 
+    bus.unsubscribe(&logger);
     return 0;
 }
