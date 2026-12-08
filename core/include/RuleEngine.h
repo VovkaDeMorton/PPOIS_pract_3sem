@@ -10,7 +10,7 @@ private:
     std::vector<std::shared_ptr<Rule>> rules;
 
 public:
-    RuleEngine(EventBus& b);
+    explicit RuleEngine(EventBus& b);
     
     // Добавить новое правило в систему
     void addRule(std::shared_ptr<Rule> rule);

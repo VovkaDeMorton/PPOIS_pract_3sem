@@ -19,7 +19,7 @@
 class TurnOnLampAction : public Action {
     Lamp* lamp;
 public:
-    TurnOnLampAction(Lamp* l) : lamp(l) {}
+    explicit TurnOnLampAction(Lamp* l) : lamp(l) {}
     void execute() override {
         if (lamp) lamp->turnOn();
     }

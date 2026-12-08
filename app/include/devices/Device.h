@@ -17,7 +17,7 @@ public:
     
     virtual ~Device() = default;
 
-    std::string getName() const { return name; }
+    const std::string& getName() const { return name; }
 
     // Чисто виртуальный метод. У каждого устройства должен быть 
     // способ вывести свой статус в консоль или лог.

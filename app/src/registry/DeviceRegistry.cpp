@@ -54,19 +54,19 @@ bool DeviceRegistry::saveState(const std::string& filepath) const {
     }
 
     for (const auto& dev : devices) {
-        if (auto* lamp = dynamic_cast<Lamp*>(dev.get())) {
+        if (const auto* lamp = dynamic_cast<const Lamp*>(dev.get())) {
             out << "Lamp \"" << lamp->getName() << "\" " << (lamp->isTurnedOn() ? 1 : 0) << "\n";
         }
-        else if (auto* thermo = dynamic_cast<Thermostat*>(dev.get())) {
+        else if (const auto* thermo = dynamic_cast<const Thermostat*>(dev.get())) {
             out << "Thermostat \"" << thermo->getName() << "\" " << thermo->getTemperature() << "\n";
         }
-        else if (auto* sensor = dynamic_cast<MotionSensor*>(dev.get())) {
+        else if (const auto* sensor = dynamic_cast<const MotionSensor*>(dev.get())) {
             out << "MotionSensor \"" << sensor->getName() << "\" " << (sensor->isEnabled() ? 1 : 0) << "\n";
         }
-        else if (auto* lock = dynamic_cast<DoorLock*>(dev.get())) {
+        else if (const auto* lock = dynamic_cast<const DoorLock*>(dev.get())) {
             out << "DoorLock \"" << lock->getName() << "\" " << (lock->isDoorLocked() ? 1 : 0) << "\n";
         }
-        else if (auto* alarm = dynamic_cast<Alarm*>(dev.get())) {
+        else if (const auto* alarm = dynamic_cast<const Alarm*>(dev.get())) {
             out << "Alarm \"" << alarm->getName() << "\" "
                 << (alarm->getIsArmed() ? 1 : 0) << " "
                 << (alarm->getIsActive() ? 1 : 0) << "\n";

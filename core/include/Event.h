@@ -17,5 +17,5 @@ public:
     virtual ~Event() = default;
     
     // Геттер для чтения типа события
-    std::string getType() const { return type; }
+    const std::string& getType() const { return type; }
 };
